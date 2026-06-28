@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WedSync</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+  background:linear-gradient(135deg,#fff7ef,#f7c8bd,#f3dcc8);
+  color:#2f2a2a;
+}
+.app{
+  width:95%;
+  max-width:1180px;
+  margin:30px auto;
+  background:rgba(255,250,246,.96);
+  border-radius:34px;
+  padding:34px;
+  box-shadow:0 25px 70px rgba(90,45,35,.22);
+}
+.top{display:flex;justify-content:space-between;gap:15px;align-items:center}
+select,input{
+  padding:13px;
+  border:1px solid #e1b8aa;
+  border-radius:14px;
+  background:white;
+  font-size:15px;
+}
+.hero{text-align:center;margin:25px 0}
+.logo{font-size:40px}
+h1{font-size:64px;margin:5px 0;color:#713b3b}
+.heroText{font-size:23px;font-weight:700;color:#4b3b3b}
+.slogan{font-size:25px;font-weight:800;line-height:1.45;margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:30px 0}
+.stat{
+  background:#fff1e8;
+  border-radius:20px;
+  padding:18px;
+  text-align:center;
+  font-weight:800;
+  color:#713b3b;
+}
+.form{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+.wide{grid-column:span 2}
+button{
+  padding:14px 18px;
+  border:0;
+  border-radius:15px;
+  background:linear-gradient(135deg,#d97868,#a94656);
+  color:white;
+  font-weight:800;
+  cursor:pointer;
+}
+button:hover{transform:translateY(-1px);opacity:.92}
+.green{background:linear-gradient(135deg,#7aa98a,#4e805f)}
+.red{background:linear-gradient(135deg,#d94b6a,#a9314d)}
+.warning{
+  display:none;
+  margin-top:18px;
+  padding:14px;
+  border-radius:16px;
+  background:#fff3cd;
+  color:#8a5a00;
+  font-weight:700;
+}
+.events{margin-top:25px;display:grid;gap:16px}
+.event-card{
+  background:#fff7f2;
+  border-left:8px solid #d97868;
+  border-radius:20px;
+  padding:18px;
+  box-shadow:0 12px 28px rgba(120,70,45,.13);
+}
+.event-title{font-size:22px;font-weight:900;color:#713b3b}
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:999px;
+  background:#ffe5dc;
+  margin:4px 4px 4px 0;
+  font-weight:700;
+}
+.actions{margin-top:12px}
+.footer{text-align:center;margin-top:25px;color:#7a6262;font-size:13px}
+@media(max-width:850px){
+  .form{grid-template-columns:1fr}
+  .wide{grid-column:span 1}
+  .stats{grid-template-columns:1fr}
+  h1{font-size:44px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div class="top">
+    <select id="language" onchange="applyLanguage()">
+      <option value="tr">🇹🇷 Türkçe</option>
+      <option value="de">🇩🇪 Deutsch</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="it">🇮🇹 Italiano</option>
+      <option value="nl">🇳🇱 Nederlands</option>
+    </select>
+  </div>
+
+  <div class="hero">
+    <div class="logo">🗓️💍</div>
+    <h1>WedSync</h1>
+    <div id="heroText" class="heroText"></div>
+    <div id="slogan" class="slogan"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">🗓️ <span id="totalEvents">0</span><br><span id="statEvents"></span></div>
+    <div class="stat">⚠️ <span id="totalConflicts">0</span><br><span id="statConflicts"></span></div>
+    <div class="stat">🌍 7<br><span id="statLanguages"></span></div>
+  </div>
+
+  <div class="form">
+    <select id="type"></select>
+    <input id="owner" />
+    <input id="city" />
+    <input id="guestCount" type="number" min="0" />
+    <select id="status"></select>
+    <input id="date" type="date" />
+    <select id="hasOtherEvent" class="wide" onchange="toggleConflictFields()"></select>
+    <input id="conflictName" class="conflictField" />
+    <input id="conflictCity" class="conflictField" />
+    <button onclick="createEvent()" id="createBtn" class="wide"></button>
+  </div>
+
+  <div id="warning" class="warning"></div>
+  <div id="events" class="events"></div>
+  <div class="footer">WedSync MVP • LocalStorage kayıtlı • Firebase için hazır</div>
+</div>
+
+<script>
+let events=JSON.parse(localStorage.getItem("wedsyncEventsV2"))||[];
+
+const translations={
+tr:{hero:"Aynı gün başka etkinlik olup olmadığını önceden öğrenin.",slogan:"Planla.<br>Kontrol et.<br>Kesinleştir.",event:"Etkinlik",conflict:"Çakışma",lang:"Dil",create:"Etkinlik Oluştur",owner:"Etkinlik sahibi",city:"Şehir / Yer",guest:"Davetli sayısı",other:"Aynı gün başka etkinlik var mı?",no:"Hayır",yes:"Evet",conflictName:"Çakışan etkinlik adı",conflictCity:"Çakışan etkinlik şehri",delete:"Sil",invite:"Davet Linki",copied:"Davet linki kopyalandı",warning:"Bu tarihte zaten etkinlik var!",types:["Düğün","Nişan","Kına Gecesi","Söz","Nikah","Sünnet","Doğum Günü","Konser","Tiyatro","İş Toplantısı","Spor Etkinliği"],status:["Planlanıyor","Kesinleşti"]},
+de:{hero:"Finden Sie frühzeitig heraus, ob am selben Tag andere Veranstaltungen stattfinden.",slogan:"Planen.<br>Prüfen.<br>Bestätigen.",event:"Veranstaltungen",conflict:"Konflikt",lang:"Sprache",create:"Veranstaltung erstellen",owner:"Veranstalter",city:"Stadt / Ort",guest:"Gästezahl",other:"Gibt es am selben Tag eine andere Veranstaltung?",no:"Nein",yes:"Ja",conflictName:"Name der anderen Veranstaltung",conflictCity:"Stadt der anderen Veranstaltung",delete:"Löschen",invite:"Einladungslink",copied:"Einladungslink kopiert",warning:"An diesem Datum gibt es bereits eine Veranstaltung!",types:["Hochzeit","Verlobung","Henna-Abend","Versprechen","Nikah","Beschneidung","Geburtstag","Konzert","Theater","Geschäftstreffen","Sportveranstaltung"],status:["In Planung","Bestätigt"]},
+en:{hero:"See in advance whether there are other events on the same day.",slogan:"Plan.<br>Check.<br>Confirm.",event:"Events",conflict:"Conflict",lang:"Language",create:"Create Event",owner:"Event owner",city:"City / Location",guest:"Guest count",other:"Another event on the same day?",no:"No",yes:"Yes",conflictName:"Conflict event name",conflictCity:"Conflict event city",delete:"Delete",invite:"Invite Link",copied:"Invite link copied",warning:"There is already an event on this date!",types:["Wedding","Engagement","Henna Night","Promise Ceremony","Nikah","Circumcision","Birthday","Concert","Theatre","Business Meeting","Sports Event"],status:["Planning","Confirmed"]},
+fr:{hero:"Découvrez à l’avance s’il y a d’autres événements le même jour.",slogan:"Planifier.<br>Vérifier.<br>Confirmer.",event:"Événements",conflict:"Conflit",lang:"Langue",create:"Créer un événement",owner:"Organisateur",city:"Ville / Lieu",guest:"Nombre d’invités",other:"Un autre événement le même jour ?",no:"Non",yes:"Oui",conflictName:"Nom de l’événement en conflit",conflictCity:"Ville de l’événement en conflit",delete:"Supprimer",invite:"Lien d’invitation",copied:"Lien copié",warning:"Il existe déjà un événement à cette date !",types:["Mariage","Fiançailles","Soirée henné","Promesse","Nikah","Circoncision","Anniversaire","Concert","Théâtre","Réunion d’affaires","Événement sportif"],status:["Planifié","Confirmé"]},
+es:{hero:"Vea con antelación si hay otros eventos el mismo día.",slogan:"Planifica.<br>Verifica.<br>Confirma.",event:"Eventos",conflict:"Conflicto",lang:"Idioma",create:"Crear evento",owner:"Organizador",city:"Ciudad / Lugar",guest:"Invitados",other:"¿Hay otro evento el mismo día?",no:"No",yes:"Sí",conflictName:"Nombre del evento en conflicto",conflictCity:"Ciudad del evento en conflicto",delete:"Eliminar",invite:"Enlace",copied:"Enlace copiado",warning:"¡Ya hay un evento en esta fecha!",types:["Boda","Compromiso","Noche de Henna","Promesa","Nikah","Circuncisión","Cumpleaños","Concierto","Teatro","Reunión de negocios","Evento deportivo"],status:["Planificando","Confirmado"]},
+it:{hero:"Scopri in anticipo se ci sono altri eventi nello stesso giorno.",slogan:"Pianifica.<br>Controlla.<br>Conferma.",event:"Eventi",conflict:"Conflitto",lang:"Lingua",create:"Crea evento",owner:"Organizzatore",city:"Città / Luogo",guest:"Numero ospiti",other:"C’è un altro evento lo stesso giorno?",no:"No",yes:"Sì",conflictName:"Nome evento in conflitto",conflictCity:"Città evento in conflitto",delete:"Elimina",invite:"Link invito",copied:"Link copiato",warning:"Esiste già un evento in questa data!",types:["Matrimonio","Fidanzamento","Notte dell’henna","Promessa","Nikah","Circoncisione","Compleanno","Concerto","Teatro","Riunione di lavoro","Evento sportivo"],status:["Pianificato","Confermato"]},
+nl:{hero:"Ontdek vooraf of er op dezelfde dag andere evenementen zijn.",slogan:"Plannen.<br>Controleren.<br>Bevestigen.",event:"Evenementen",conflict:"Conflict",lang:"Taal",create:"Evenement maken",owner:"Organisator",city:"Stad / Locatie",guest:"Aantal gasten",other:"Is er op dezelfde dag een ander evenement?",no:"Nee",yes:"Ja",conflictName:"Naam conflictevenement",conflictCity:"Stad conflictevenement",delete:"Verwijderen",invite:"Uitnodigingslink",copied:"Link gekopieerd",warning:"Er is al een evenement op deze datum!",types:["Bruiloft","Verloving","Henna-avond","Belofte","Nikah","Besnijdenis","Verjaardag","Concert","Theater","Zakelijke bijeenkomst","Sportevenement"],status:["Gepland","Bevestigd"]}
+};
+
+function t(){return translations[document.getElementById("language").value]||translations.tr}
+function save(){localStorage.setItem("wedsyncEventsV2",JSON.stringify(events))}
+function emoji(type){if(type.includes("Düğün")||type.includes("Wedding")||type.includes("Hochzeit")||type.includes("Mariage")||type.includes("Boda")||type.includes("Matrimonio")||type.includes("Bruiloft"))return"💒"; if(type.includes("Konser")||type.includes("Concert"))return"🎤"; if(type.includes("Tiyatro")||type.includes("Theatre")||type.includes("Teatro"))return"🎭"; return"🗓️"}
+function formatDate(d){if(!d)return"-";let x=new Date(d);return x.toLocaleDateString("de-DE")}
+function fillSelect(id,arr){let s=document.getElementById(id);s.innerHTML="";arr.forEach(v=>s.innerHTML+=`<option value="${v}">${v}</option>`)}
+function applyLanguage(){
+  const L=t();
+  document.getElementById("heroText").innerText=L.hero;
+  document.getElementById("slogan").innerHTML=L.slogan;
+  document.getElementById("statEvents").innerText=L.event;
+  document.getElementById("statConflicts").innerText=L.conflict;
+  document.getElementById("statLanguages").innerText=L.lang;
+  document.getElementById("createBtn").innerText=L.create;
+  document.getElementById("owner").placeholder=L.owner;
+  document.getElementById("city").placeholder=L.city;
+  document.getElementById("guestCount").placeholder=L.guest;
+  document.getElementById("conflictName").placeholder=L.conflictName;
+  document.getElementById("conflictCity").placeholder=L.conflictCity;
+  fillSelect("type",L.types);
+  fillSelect("status",L.status);
+  document.getElementById("hasOtherEvent").innerHTML=`<option value="no">${L.other} - ${L.no}</option><option value="yes">${L.other} - ${L.yes}</option>`;
+  toggleConflictFields();
+  render();
+}
+function toggleConflictFields(){
+  let show=document.getElementById("hasOtherEvent").value==="yes";
+  document.querySelectorAll(".conflictField").forEach(e=>e.style.display=show?"block":"none");
+}
+function createEvent(){
+  const L=t();
+  let ev={
+    id:Date.now(),
+    type:document.getElementById("type").value,
+    owner:document.getElementById("owner").value,
+    city:document.getElementById("city").value,
+    guestCount:document.getElementById("guestCount").value,
+    status:document.getElementById("status").value,
+    date:document.getElementById("date").value,
+    hasOtherEvent:document.getElementById("hasOtherEvent").value,
+    conflictName:document.getElementById("conflictName").value,
+    conflictCity:document.getElementById("conflictCity").value
+  };
+  if(!ev.date){alert("Tarih seç");return}
+  let duplicate=events.some(e=>e.date===ev.date);
+  if(duplicate){
+    let w=document.getElementById("warning");
+    w.innerText=L.warning;
+    w.style.display="block";
+  }
+  events.push(ev); save(); render();
+}
+function deleteEvent(id){events=events.filter(e=>e.id!==id);save();render()}
+function inviteLink(id){
+  let link=location.origin+location.pathname+"?invite="+id;
+  navigator.clipboard?.writeText(link);
+  alert(t().copied+": "+link);
+}
+function render(){
+  const L=t();
+  let area=document.getElementById("events");
+  let conflictCount=events.filter(e=>e.hasOtherEvent==="yes"||events.filter(x=>x.date===e.date).length>1).length;
+  document.getElementById("totalEvents").innerText=events.length;
+  document.getElementById("totalConflicts").innerText=conflictCount;
+  area.innerHTML="";
+  events.sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  events.forEach(ev=>{
+    let same=events.filter(x=>x.date===ev.date).length>1;
+    area.innerHTML+=`
+      <div class="event-card">
+        <div class="event-title">${emoji(ev.type)} ${ev.type}</div>
+        <span class="badge">👤 ${ev.owner||"-"}</span>
+        <span class="badge">📍 ${ev.city||"-"}</span>
+        <span class="badge">👥 ${ev.guestCount||0}</span>
+        <span class="badge">📅 ${formatDate(ev.date)}</span>
+        <span class="badge">🟡 ${ev.status}</span>
+        ${(ev.hasOtherEvent==="yes")?`<br><span class="badge">⚠️ ${ev.conflictName||"-"} / ${ev.conflictCity||"-"}</span>`:""}
+        ${same?`<br><span class="badge">🚨 ${L.warning}</span>`:""}
+        <div class="actions">
+          <button class="green" onclick="inviteLink(${ev.id})">${L.invite}</button>
+          <button class="red" onclick="deleteEvent(${ev.id})">${L.delete}</button>
+        </div>
+      </div>`;
+  });
+}
+applyLanguage();
+</script>
+</body>
+</html>
+
